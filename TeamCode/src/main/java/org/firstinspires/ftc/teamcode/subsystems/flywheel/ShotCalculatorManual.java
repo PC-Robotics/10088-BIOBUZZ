@@ -8,16 +8,16 @@ public class ShotCalculatorManual implements ShotCalculator {
 	private Pose robotPose;
 	private Pose goalPose;
 
-	private double rpm = 2000.0;
+	private double rpm = 4500.0;
 
 
 	@Override
 	public ShotSolution run() {
-		if (robotPose == null || goalPose == null) {
-			return new ShotSolution(0.0, 0.0);
+		// rpm is the driver's choice, so it doesn't depend on knowing where the robot is
+		double heading = 0.0;
+		if (robotPose != null && goalPose != null) {
+			heading = polarTo(robotPose, goalPose)[1];
 		}
-
-		double heading = polarTo(robotPose, goalPose)[1];
 
 		return new ShotSolution(rpm, heading);
 	}

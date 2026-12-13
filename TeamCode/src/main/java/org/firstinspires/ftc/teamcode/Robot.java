@@ -1,35 +1,49 @@
 package org.firstinspires.ftc.teamcode;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.groups.Groups.parallel;
+
+import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerLog;
+import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Subsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TwoStateServo;
 import org.firstinspires.ftc.teamcode.subsystems.flywheel.FlywheelShooter;
-import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.flywheel.ShotCalculatorMode;
+import org.firstinspires.ftc.teamcode.subsystems.intake.SimpleIntake;
+import org.firstinspires.ftc.teamcode.subsystems.transfer.SimpleTransfer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 
+@Configurable
 public class Robot {
+	// shoot procedure feed powers
+	public static double SHOOT_INTAKE_POWER = 0.75;
+	public static double SHOOT_TRANSFER_POWER = 0.75;
+
 	private OpMode myOpMode;   // gain access to methods in the calling OpMode (iterative or linear).
 	public TelemetryManager telemetry;
 
 	public Drivetrain drivetrain;
-	public Intake intake;
+	public SimpleIntake intake;
+	public SimpleTransfer transfer;
 	public FlywheelShooter flywheel;
-	public TwoStateServo flowerIntake, brake, gate;
 	private Subsystem[] subsystems;
 
 	public boolean isRobotCentric = false;
@@ -40,6 +54,8 @@ public class Robot {
 
 	private Timer loop;
 	public int loops = 0;
+	public int totalLoops = 0;
+
 	public double loopTime = 0, lastLoopTime = 0;
 	private List<LynxModule> hubs;
 
@@ -68,22 +84,22 @@ public class Robot {
 
 	public Robot(OpMode opMode, boolean isRobotCentric) {
 		this.myOpMode = opMode;
+		this.isRobotCentric = isRobotCentric;
 		this.telemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-//		drivetrain = new Drivetrain(myOpMode);
-//		intake = new Intake(myOpMode);
-//		flowerIntake = new TwoStateServo(myOpMode, "flowerIntake", Servo.Direction.FORWARD, 0.0, 1.0);
-//		brake = new TwoStateServo(myOpMode, "brake", Servo.Direction.FORWARD, 0.0, 1.0);
-//      gate = new TwoStateServo(myOpMode, "gate", Servo.Direction.FORWARD, 0.0, 1.0);
-//		flywheel = new FlywheelShooter(myOpMode, ShotCalculatorMode.MANUAL);
-		subsystems = new Subsystem[]{
-//				drivetrain,
-//				intake,
-//				flowerIntake,
-//				brake,
-//				gate,
-//				flywheel,
+
+		follower = Constants.create(myOpMode.hardwareMap).withLogger(log -> this.followerLog = log);
+
+		drivetrain = new Drivetrain(myOpMode, follower, !isRobotCentric);
+		intake = new SimpleIntake(myOpMode);
+		transfer = new SimpleTransfer(myOpMode);
+		flywheel = new FlywheelShooter(myOpMode, ShotCalculatorMode.MANUAL);
+		subsystems = new Subsystem[] {
+				drivetrain,
+				intake,
+				transfer,
+				flywheel,
 		};
-		follower = null; // Constants.create(myOpMode.hardwareMap).withLogger(log -> this.followerLog = log);;
+
 
 		hubs = myOpMode.hardwareMap.getAll(LynxModule.class);
 		for (LynxModule h : hubs) {
@@ -97,9 +113,15 @@ public class Robot {
 		for (Subsystem s : subsystems) {
 			Scheduler.schedule(s.stop());
 		}
+
+
 		for (Subsystem s : subsystems) {
-			Scheduler.schedule(s.periodic());
+			Command periodic = s.periodic();
+			if (periodic != null) {
+				Scheduler.schedule(periodic);
+			}
 		}
+
 
 		currentPose = null;
 		this.isRobotCentric = isRobotCentric;
@@ -109,6 +131,7 @@ public class Robot {
 	public void periodic() {
 		// for loop timing
 		loops++;
+		totalLoops++;
 		if (loops == 10) {
 			double now = loop.milliseconds();
 			loopTime = (now - lastLoopTime) / 10;
@@ -161,12 +184,38 @@ public class Robot {
 
 	public void stop() {
 		endPose = follower.pose();
+		follower.stop();
 
 		Scheduler.reset();
 		for (Subsystem s : subsystems) {
 			Scheduler.schedule(s.stop());
 		}
 		Scheduler.execute();
+	}
+
+
+	/**
+	 * Feeds with the intake and transfer only while the flywheel is ready to shoot, pausing while it
+	 * recovers speed after each shot. Runs until interrupted. Does not spin the flywheel; run
+	 * flywheel.spin() alongside it (e.g. in a race).
+	 */
+	public Command shoot() {
+		return parallel(
+				intake.manual(() -> flywheel.isReadyToShoot() ? SHOOT_INTAKE_POWER : 0.0),
+				transfer.manual(() -> flywheel.isReadyToShoot() ? SHOOT_TRANSFER_POWER : 0.0)
+		);
+	}
+
+
+	// stops every mechanism and the drivetrain
+	public Command stopAll() {
+		return parallel(
+				instant(follower::stop),
+				drivetrain.stop(),
+				intake.stop(),
+				transfer.stop(),
+				flywheel.stop()
+		);
 	}
 
 

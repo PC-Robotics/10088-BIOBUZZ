@@ -6,20 +6,14 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.Robot;
-
 @Autonomous(name = "Leave (Soft Stop)", group = "Simple", preselectTeleOp = "Basic TeleOp")
 public class LeaveAutoSoftStop extends LinearOpMode {
-	private Robot robot;
-
 	private DcMotorEx frontLeft, backLeft, frontRight, backRight;
 
 	private static double power = 0.5;
 
 	@Override
 	public void runOpMode() {
-		robot = new Robot(this, true);
-
 		frontLeft = motorInit(hardwareMap, "frontLeft", DcMotorSimple.Direction.REVERSE);
 		backLeft = motorInit(hardwareMap, "backLeft", DcMotorSimple.Direction.REVERSE);
 		frontRight = motorInit(hardwareMap, "frontRight", DcMotorSimple.Direction.FORWARD);
@@ -34,6 +28,8 @@ public class LeaveAutoSoftStop extends LinearOpMode {
 
 		setMotorPowers(power, power, power, power);
 		sleep(200);
+
+		setMotorPowers(0, 0, 0, 0);
 	}
 
 

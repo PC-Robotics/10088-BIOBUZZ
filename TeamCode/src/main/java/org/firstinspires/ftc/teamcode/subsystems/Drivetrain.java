@@ -1,9 +1,11 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import static com.pedropathing.ivy.commands.Commands.instant;
+import static org.firstinspires.ftc.teamcode.Utility.applyDeadzone;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.algorithm.Foresight;
-import com.pedropathing.controllers.Controller;
+import com.pedropathing.controllers.PIDController;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
@@ -15,6 +17,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.Poses;
 import org.firstinspires.ftc.teamcode.Utility;
 
+@Configurable
 public class Drivetrain implements Subsystem {
 	public enum Mode {
 		MANUAL,
@@ -22,24 +25,35 @@ public class Drivetrain implements Subsystem {
 	}
 
 
+	// auto aim heading lock - TODO tune
+	public static double HEADING_KP = 0.0;
+	public static double HEADING_KI = 0.0;
+	public static double HEADING_KD = 0.0;
+
 	private Follower follower;
 	private final Mecanum motors;
-	private boolean fieldCentric = true;
+	private final boolean fieldCentric;
 	private Mode mode = Mode.MANUAL;
 	Pose pose;
 	Pose anchor;
-	Controller headingPID = Controller.pid(0, 0, 0);
+	// gains are copied in each loop so Panels changes apply live
+	PIDController headingPID = new PIDController(HEADING_KP, HEADING_KI, HEADING_KD);
 	final static double DEADZONE = 0.1;
 
 
-	public Drivetrain(Follower follower, OpMode opMode) {
+	public Drivetrain(OpMode opMode, Follower follower, boolean fieldCentric) {
 		this.follower = follower;
+		this.fieldCentric = fieldCentric;
 		motors = ((Mecanum) follower.drivetrain);
 	}
 
 
 	public void teleOpDrive(double forward, double strafe, double turn, double speedMultiplier) {
 		pose = follower.pose(); // cache ts
+
+		forward = applyDeadzone(forward, DEADZONE);
+		strafe = applyDeadzone(strafe, DEADZONE);
+		turn = applyDeadzone(turn, DEADZONE);
 
 		switch (mode) {
 			case MANUAL:
@@ -57,6 +71,12 @@ public class Drivetrain implements Subsystem {
 			case AUTO_AIM:
 				DrivePowers translational;
 				double hiveTheta = Utility.polarTo(pose, Poses.HIVE)[1];
+
+				// TODO - remove in comp, it increases loop times a bunch
+				// this is to live refresh pid values from panels (idk if its even needed)
+				headingPID.kP = HEADING_KP;
+				headingPID.kI = HEADING_KI;
+				headingPID.kD = HEADING_KD;
 
 				if (forward * forward + strafe * strafe >= DEADZONE * DEADZONE) { // if driving,
 					anchor = null;
@@ -79,6 +99,11 @@ public class Drivetrain implements Subsystem {
 					follower.hold(anchor.withHeading(hiveTheta)); // and then hold with heading lock onto hive
 				}
 		}
+	}
+
+
+	public Command resetHeading() {
+		return instant(() -> follower.setPose(follower.pose().withHeading(0)));
 	}
 
 

@@ -1,16 +1,19 @@
 package org.firstinspires.ftc.teamcode.subsystems.flywheel;
 
+import static org.firstinspires.ftc.teamcode.Utility.getMotorVelocityRPM;
+
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.ServoImplEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 @Configurable
+@TeleOp(name = "Flywheel Basic Tester")
 public class FlywheelBasicTester extends OpMode {
 	public enum Mode {
 		POWER,
@@ -20,16 +23,11 @@ public class FlywheelBasicTester extends OpMode {
 
 	public static Mode mode = Mode.POWER;
 
-	public DcMotorEx motor;
-	public ServoImplEx hood;
-
+	public DcMotorEx left, right;
 	public static double power = 0;
 	public static int targetRPM = 0;
 
 	private FlywheelController controller = new FlywheelController();
-
-	public static double hoodZeroPosition = 0.5;
-	public static double hoodPosition = 0.0;
 
 	private TelemetryManager panelsTelemetry;
 
@@ -39,13 +37,17 @@ public class FlywheelBasicTester extends OpMode {
 		panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
 
-		motor = hardwareMap.get(DcMotorEx.class, "flywheel");
-		motor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-		motor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-		motor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+		left = hardwareMap.get(DcMotorEx.class, "flywheelLeft");
+		left.setDirection(DcMotorSimple.Direction.REVERSE);
+		left.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+		left.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+		left.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 
-		hood = hardwareMap.get(ServoImplEx.class, "hood");
-		hood.setPosition(hoodZeroPosition);
+		right = hardwareMap.get(DcMotorEx.class, "flywheelRight");
+		right.setDirection(DcMotorSimple.Direction.FORWARD);
+		right.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+		right.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+		right.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 	}
 
 
@@ -57,23 +59,23 @@ public class FlywheelBasicTester extends OpMode {
 			mode = Mode.POWER;
 		}
 
-		double measuredRPM = motor.getVelocity(AngleUnit.RADIANS) * (60.0 / (2.0 * Math.PI));
+		double measuredRPM = (getMotorVelocityRPM(left, FlywheelShooter.TICKS_PER_REV) + getMotorVelocityRPM(right, FlywheelShooter.TICKS_PER_REV)) / 2;
 		if (mode == Mode.POWER) {
-			motor.setPower(power);
+			left.setPower(power);
+			right.setPower(power);
 		} else if (mode == Mode.CONTROLLER) {
 			controller.setTarget(targetRPM);
-			motor.setPower(controller.update(measuredRPM));
+			double commandedPower = controller.update(measuredRPM);
+			left.setPower(commandedPower);
+			right.setPower(commandedPower);
 		}
-
-		hood.setPosition(hoodZeroPosition + hoodPosition);
-		double angle = hoodPosition * 1800 / 6.1765; // 1800 degrees from 0 to 1, 17:105 gear ratio.
 
 		panelsTelemetry.addData("Measured RPM", measuredRPM);
 		panelsTelemetry.addData("Target RPM", targetRPM);
-		panelsTelemetry.addData("Commanded Power", motor.getPower());
+		panelsTelemetry.addData("Commanded Power", left.getPower());
 		panelsTelemetry.addData("Mode", mode);
-		panelsTelemetry.addData("Hood Position", hoodPosition);
-		panelsTelemetry.addData("Hood Angle", angle);
-		panelsTelemetry.addData("Current", motor.getCurrent(CurrentUnit.AMPS));
+		panelsTelemetry.addData("Current", left.getCurrent(CurrentUnit.AMPS));
+
+		panelsTelemetry.update(telemetry);
 	}
 }

@@ -1,17 +1,17 @@
 package org.firstinspires.ftc.teamcode.subsystems.flywheel;
 
 public final class ShotSolution {
-	private final double targetRPM;
+	private final int targetRPM;
 	private final double heading;
 
 
-	public ShotSolution(double targetRPM, double heading) {
+	public ShotSolution(int targetRPM, double heading) {
 		this.targetRPM = targetRPM;
 		this.heading = heading;
 	}
 
 
-	public double getTargetRPM() {
+	public int getTargetRPM() {
 		return targetRPM;
 	}
 

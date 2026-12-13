@@ -40,10 +40,9 @@ public class Intake implements Subsystem {
 	// current mode label, set by the mode commands; used for detection gating + telemetry
 	public static State intakeState = State.STOPPED;
 
-	// powers are inverted in code
-	public static double holdingPower = 0.05;
+	public static double holdingPower = -0.05;
 	public static double intakingPower = 1.0;
-	public static double outtakingPower = 0.3;
+	public static double outtakingPower = -0.3;
 	public static double jamClearingPower = 0.7;
 
 	// jamming
@@ -114,7 +113,7 @@ public class Intake implements Subsystem {
 	public Command hold() {
 		return instant(() -> { // only runs one loop
 			intakeState = State.HOLDING;
-			motor.setPower(-holdingPower);
+			motor.setPower(holdingPower);
 		}).requiring(motor);
 	}
 
@@ -122,7 +121,7 @@ public class Intake implements Subsystem {
 	public Command outtake() {
 		return instant(() -> { // only runs one loop
 			intakeState = State.OUTTAKING;
-			motor.setPower(-outtakingPower);
+			motor.setPower(outtakingPower);
 		}).requiring(motor);
 	}
 

@@ -8,16 +8,15 @@ public class ShotCalculatorManual implements ShotCalculator {
 	private Pose robotPose;
 	private Pose goalPose;
 
-	private double rpm = 2000.0;
+	private int rpm = 4500;
 
 
 	@Override
 	public ShotSolution run() {
-		if (robotPose == null || goalPose == null) {
-			return new ShotSolution(0.0, 0.0);
+		double heading = 0.0;
+		if (robotPose != null && goalPose != null) {
+			heading = polarTo(robotPose, goalPose)[1];
 		}
-
-		double heading = polarTo(robotPose, goalPose)[1];
 
 		return new ShotSolution(rpm, heading);
 	}
@@ -48,17 +47,17 @@ public class ShotCalculatorManual implements ShotCalculator {
 	}
 
 
-	public double getRPM() {
+	public int getRPM() {
 		return rpm;
 	}
 
 
-	public void setRPM(double rpm) {
-		this.rpm = Math.max(0.0, rpm);
+	public void setRPM(int rpm) {
+		this.rpm = Math.max(0, rpm);
 	}
 
 
-	public void adjustRPM(double delta) {
+	public void adjustRPM(int delta) {
 		setRPM(rpm + delta);
 	}
 }

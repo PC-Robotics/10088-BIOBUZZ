@@ -86,6 +86,11 @@ public final class Utility {
 		return (Math.abs(motor.getVelocity(AngleUnit.RADIANS)) / (2.0 * Math.PI)) * 60.0;
 	}
 
+	// yeah bro idk the first one doesnt work
+	public static double getMotorVelocityRPM(DcMotorEx motor, double ticksPerRev) {
+		return (Math.abs(motor.getVelocity()) / ticksPerRev) * 60.0;
+	}
+
 
 	/**
 	 * Performs linear interpolation. Moving from a to b by amount t.

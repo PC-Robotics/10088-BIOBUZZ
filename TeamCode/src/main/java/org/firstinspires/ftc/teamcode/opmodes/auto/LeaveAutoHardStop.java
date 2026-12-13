@@ -6,20 +6,15 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.Robot;
-
+// TODO - doesnt work if we stop early
 @Autonomous(name = "Leave (Hard Stop)", group = "Simple", preselectTeleOp = "Basic TeleOp")
 public class LeaveAutoHardStop extends LinearOpMode {
-	private Robot robot;
-
 	private DcMotorEx frontLeft, backLeft, frontRight, backRight;
 
 	private static double power = 0.5;
 
 	@Override
 	public void runOpMode() {
-		robot = new Robot(this, true);
-
 		frontLeft = motorInit(hardwareMap, "frontLeft", DcMotorSimple.Direction.REVERSE);
 		backLeft = motorInit(hardwareMap, "backLeft", DcMotorSimple.Direction.REVERSE);
 		frontRight = motorInit(hardwareMap, "frontRight", DcMotorSimple.Direction.FORWARD);
@@ -39,6 +34,7 @@ public class LeaveAutoHardStop extends LinearOpMode {
 		backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 		frontRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 		backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+		setMotorPowers(0, 0, 0, 0);
 
 		sleep(30 * 1000);
 	}

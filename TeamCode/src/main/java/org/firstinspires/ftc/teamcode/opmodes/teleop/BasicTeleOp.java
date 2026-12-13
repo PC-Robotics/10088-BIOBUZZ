@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
 import static org.firstinspires.ftc.teamcode.Utility.normalizePowers;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -9,16 +10,18 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.teamcode.Robot;
-
+@Configurable
 @TeleOp(name = "Basic", group = "Simple")
 public class BasicTeleOp extends OpMode {
-	private Robot robot;
+	// i LOOOOVEEE panels
+	public static boolean flywheelLeftReversed = true;
+	public static boolean flywheelRightReversed = false;
+	public static double flywheelTicksPerRev = 28;
+	public static double flywheelStepSize = 0.05;
 
-	private DcMotorEx frontLeft, backLeft, frontRight, backRight, intake, transfer, flywheel;
+	private DcMotorEx frontLeft, backLeft, frontRight, backRight, intake, transfer, flywheelLeft, flywheelRight;
 
-	private int rpm = 50;
+	private double flywheelPower = 0.8;
 	private boolean running = false;
 
 	private final double[] powers = new double[4];
@@ -26,15 +29,14 @@ public class BasicTeleOp extends OpMode {
 
 	@Override
 	public void init() {
-		robot = new Robot(this, true);
-
 		frontLeft = motorInit(hardwareMap, "frontLeft", DcMotorSimple.Direction.REVERSE);
 		backLeft = motorInit(hardwareMap, "backLeft", DcMotorSimple.Direction.REVERSE);
 		frontRight = motorInit(hardwareMap, "frontRight", DcMotorSimple.Direction.FORWARD);
 		backRight = motorInit(hardwareMap, "backRight", DcMotorSimple.Direction.FORWARD);
 		intake = motorInit(hardwareMap, "intake", DcMotorSimple.Direction.FORWARD);
-		transfer = motorInit(hardwareMap, "transfer", DcMotorSimple.Direction.FORWARD);
-		flywheel = motorInit(hardwareMap, "flywheel", DcMotorSimple.Direction.FORWARD);
+		transfer = motorInit(hardwareMap, "transfer", DcMotorSimple.Direction.REVERSE);
+		flywheelLeft = motorInit(hardwareMap, "flywheelLeft", direction(flywheelLeftReversed));
+		flywheelRight = motorInit(hardwareMap, "flywheelRight", direction(flywheelRightReversed));
 
 		frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
 		backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
@@ -42,8 +44,10 @@ public class BasicTeleOp extends OpMode {
 		backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
 		intake.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 		transfer.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-		flywheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-		flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+		flywheelLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+		flywheelRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+		flywheelLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+		flywheelRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 	}
 
 
@@ -62,23 +66,23 @@ public class BasicTeleOp extends OpMode {
 
 		if (gamepad2.leftBumperWasPressed()) {
 			running = !running;
-			if (running) {
-				flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-			} else {
-				flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-			}
 		}
 
 		if (gamepad2.dpadUpWasPressed()) {
-			rpm += 10;
+			flywheelPower = Math.min(1.0, flywheelPower + flywheelStepSize);
 		} else if (gamepad2.dpadDownWasPressed()) {
-			rpm -= 10;
+			flywheelPower = Math.max(0.0, flywheelPower - flywheelStepSize);
 		}
 
+		flywheelLeft.setDirection(direction(flywheelLeftReversed));
+		flywheelRight.setDirection(direction(flywheelRightReversed));
+
 		if (running) {
-			flywheel.setVelocity((double) -rpm / 60, AngleUnit.RADIANS);
+			flywheelLeft.setPower(flywheelPower);
+			flywheelRight.setPower(flywheelPower);
 		} else {
-			flywheel.setPower(0);
+			flywheelLeft.setPower(0);
+			flywheelRight.setPower(0);
 		}
 
 		if (gamepad1.left_trigger > 0.1) {
@@ -90,8 +94,13 @@ public class BasicTeleOp extends OpMode {
 		}
 
 
-		telemetry.addData("Target RPM", rpm);
-		telemetry.addData("Actual RPM", -flywheel.getVelocity(AngleUnit.RADIANS) * 60);
+		telemetry.addData("Flywheel Power", "%.2f", flywheelPower);
+		double leftTicksPerSec = flywheelLeft.getVelocity();
+		double rightTicksPerSec = flywheelRight.getVelocity();
+		telemetry.addData("Left ticks/s", leftTicksPerSec);
+		telemetry.addData("Right ticks/s", rightTicksPerSec);
+		telemetry.addData("Actual RPM", leftTicksPerSec / flywheelTicksPerRev * 60);
+		telemetry.addData("Actual RPM (Right)", rightTicksPerSec / flywheelTicksPerRev * 60);
 		telemetry.addData("Flywheel on", running);
 
 		telemetry.update();
@@ -100,7 +109,11 @@ public class BasicTeleOp extends OpMode {
 
 	@Override
 	public void stop() {
-		robot.stop();
+		setMotorPowers(0, 0, 0, 0);
+		intake.setPower(0);
+		transfer.setPower(0);
+		flywheelLeft.setPower(0);
+		flywheelRight.setPower(0);
 	}
 
 
@@ -111,6 +124,11 @@ public class BasicTeleOp extends OpMode {
 		motor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
 		motor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 		return motor;
+	}
+
+
+	private static DcMotorSimple.Direction direction(boolean reversed) {
+		return reversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD;
 	}
 
 

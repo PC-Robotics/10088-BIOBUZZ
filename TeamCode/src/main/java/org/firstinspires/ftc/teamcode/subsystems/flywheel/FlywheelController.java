@@ -1,120 +1,52 @@
 package org.firstinspires.ftc.teamcode.subsystems.flywheel;
 
-import static java.lang.Math.signum;
-
 import com.bylazar.configurables.annotations.Configurable;
-import com.pedropathing.controllers.filters.KalmanFilter;
 
+// TODO - add hysteresis and maybe a better close-range contoller (pidf??)
 @Configurable
 public class FlywheelController {
-	public enum State {
-		SPINUP,
-		READY,
-		COAST,
-	}
+	public static double MAX_POWER = 1.0;
+	public static int BANG_BANG_THRESHOLD = 300;
+	public static double READY_TOLERANCE = 0.02; // fraction of target rpm
 
+	// DONT TOUCH THIS UNLESS TUNING
+	public static double kP = 0.005;
+	public static double kF = 0.000205;
 
-	public static double MAX_POWER = 0.98;
-
-	// thresholds for state transitions
-	public static double READY_ENTER = 0.95;
-	public static double READY_EXIT = 0.9;
-	public static double COAST_ENTER = 1.1;
-	public static double COAST_EXIT = 1.05;
-
-	// kalman filter
-	public static double STATE_STDDEV = 2;
-	public static double MEASUREMENT_STDDEV = 0.2;
-
-	// TODO - tune
-	public static double kP = 0.0;
-	public static double kV = 0.0;
-	public static double kS = 0.0;
-
-	private final KalmanFilter kalmanFilter;
 	private double target = 0.0;
 	private double error = 0.0;
-	private State controllerState = State.SPINUP;
-
-
-	public FlywheelController() {
-		kalmanFilter = new KalmanFilter(STATE_STDDEV, MEASUREMENT_STDDEV);
-	}
 
 
 	public double update(double measuredRPM) {
-		// update kalman filter
-		kalmanFilter.update(measuredRPM);
-		double filteredRPM = kalmanFilter.state();
+		error = target - measuredRPM;
 
-
-		// update error
-		error = target - filteredRPM;
-
-		updateState(filteredRPM);
-		return calculate();
-	}
-
-
-	private void updateState(double filteredRPM) {
-		switch (controllerState) {
-			case SPINUP:
-				if (filteredRPM >= target * READY_ENTER) {
-					controllerState = State.READY;
-				}
-				break;
-			case READY:
-				if (filteredRPM < target * READY_EXIT) {
-					controllerState = State.SPINUP;
-				} else if (filteredRPM > target * COAST_ENTER) {
-					controllerState = State.COAST;
-				}
-				break;
-			case COAST:
-				if (filteredRPM < target * COAST_EXIT) {
-					controllerState = State.READY;
-				}
-				break;
+		if (target <= 0.0) {
+			return 0.0;
 		}
-	}
-
-
-	private double calculate() {
-		switch (controllerState) {
-			case SPINUP:
-				return MAX_POWER;
-			case READY:
-				return Math.max(0.0, Math.min(MAX_POWER, kV * target + kP * error + kS * signum(error)));
-			case COAST:
-			default:
-				return 0.0; // coast
+		if (error > BANG_BANG_THRESHOLD) {
+			return MAX_POWER;
 		}
+
+		return Math.max(0.0, Math.min(MAX_POWER, kF * target + kP * error));
 	}
 
 
-	public void setTarget(double targetRPM) {
+	public void setTarget(int targetRPM) {
 		target = Math.max(0.0, targetRPM);
 	}
 
 
-	public void reset(double measuredRPM) {
-		kalmanFilter.reset(measuredRPM, 1.0, 1.0);
+	public void reset() {
 		error = 0.0;
-		controllerState = State.SPINUP;
 	}
 
 
-	public State getState() {
-		return controllerState;
+	public boolean isAtTarget() {
+		return target > 0.0 && Math.abs(error) <= target * READY_TOLERANCE;
 	}
 
 
 	public double getError() {
 		return error;
-	}
-
-
-	public double getFilteredRPM() {
-		return kalmanFilter.state();
 	}
 }

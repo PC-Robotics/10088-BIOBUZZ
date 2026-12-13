@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems.flywheel;
 
-import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static org.firstinspires.ftc.teamcode.Utility.getMotorVelocityRPM;
@@ -13,7 +12,7 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.ServoImplEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.subsystems.Subsystem;
 
@@ -30,31 +29,11 @@ public class FlywheelShooter implements Subsystem {
 	}
 
 
-	public enum LedColor {
-		OFF(0.0),
-		GREEN(0.5),
-		RED(0.29),
-		YELLOW(0.388),
-		BLUE(0.65),
-		WHITE(1.0);
+	public static boolean LEFT_REVERSED = false;
+	public static boolean RIGHT_REVERSED = true;
+	public static double TICKS_PER_REV = 28;
 
-		private final double value;
-
-
-		LedColor(double value) {
-			this.value = value;
-		}
-
-
-		public double getValue() {
-			return value;
-		}
-	}
-
-
-	public DcMotorEx motor;
-	public ServoImplEx hood;
-	public ServoImplEx light;
+	public DcMotorEx left, right;
 
 	private final FlywheelController controller = new FlywheelController();
 
@@ -63,12 +42,12 @@ public class FlywheelShooter implements Subsystem {
 	private ShotCalculatorMode shotCalculatorMode;
 
 	private double commandedPower = 0.0;
-	private double targetRPM = 0.0;
-	private LedColor commandedLedColor = LedColor.OFF;
+	private int targetRPM = 0;
+	private int currentRPM = 0;
 
 	private Pose robotPose;
 	private Pose goalPose;
-	private ShotSolution currentShotSolution = new ShotSolution(0.0, 0.0);
+	private ShotSolution currentShotSolution = new ShotSolution(0, 0.0);
 
 	private final EnumMap<ShotCalculatorMode, ShotCalculator> calculators = new EnumMap<>(ShotCalculatorMode.class);
 	private final ShotCalculatorManual manualCalculator = new ShotCalculatorManual();
@@ -82,17 +61,15 @@ public class FlywheelShooter implements Subsystem {
 		calculators.put(ShotCalculatorMode.PROPORTIONAL, new ShotCalculatorProportional());
 		calculators.values().forEach(ShotCalculator::init);
 
-		// TODO - make sure the correct one is backwards
-		motor = opMode.hardwareMap.get(DcMotorEx.class, "flywheel");
-		motor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-		motor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-		motor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+		left = opMode.hardwareMap.get(DcMotorEx.class, "flywheelLeft");
+		left.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+		left.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+		left.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 
-		hood = opMode.hardwareMap.get(ServoImplEx.class, "hood");
-		hood.setPosition(0.1);
-
-		light = opMode.hardwareMap.get(ServoImplEx.class, "light");
-		light.setPosition(LedColor.OFF.getValue());
+		right = opMode.hardwareMap.get(DcMotorEx.class, "flywheelRight");
+		right.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+		right.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+		right.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 	}
 
 	// driver commands
@@ -103,58 +80,56 @@ public class FlywheelShooter implements Subsystem {
 		return Command.build()
 				.setStart(() -> {
 					flywheelState = State.SPINNING;
-					controller.reset(measuredRPM());
+					controller.reset();
 				}).setExecute(() -> {
-					controller.setTarget(targetRPM);
-					commandedPower = controller.update(measuredRPM());
-					motor.setPower(commandedPower);
+					left.setDirection(LEFT_REVERSED ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
+					right.setDirection(RIGHT_REVERSED ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
 
-					if (!currentShotSolution.isValid()) {
-						commandedLedColor = LedColor.YELLOW;
-					} else {
-						commandedLedColor = isReadyToShoot() ? LedColor.GREEN : LedColor.RED;
-					}
-					light.setPosition(commandedLedColor.getValue());
+					controller.setTarget(targetRPM);
+					commandedPower = controller.update(currentRPM);
+					left.setPower(commandedPower);
+					right.setPower(commandedPower);
 				})
 				.setDone(() -> false)
 				.setEnd(endCondition -> stopAction())
-				.requiring(motor);
+				.requiring(left, right);
 	}
 
 
 	@Override
 	public Command stop() {
-		return instant(this::stopAction).requiring(motor);
+		return instant(this::stopAction).requiring(left, right);
 	}
 
 
 	private void stopAction() {
 		flywheelState = State.STOPPED;
 		commandedPower = 0.0;
-		commandedLedColor = LedColor.OFF;
-		motor.setPower(0.0);
-		light.setPosition(LedColor.OFF.getValue());
+		left.setPower(0.0);
+		right.setPower(0.0);
 	}
 
 
 	public Command toggleSpin() {
-		return conditional(() -> flywheelState == State.SPINNING, stop(), spin());
+		return flywheelState == State.SPINNING ? stop() : spin();
 	}
 
 
 	// run every single loop
 	@Override
 	public Command periodic() {
-		return infinite(this::updateShotSolution);
+		return infinite(() -> {
+			currentRPM = measuredRPM();
+			updateShotSolution();
+		});
 	}
 
 
-	private double measuredRPM() {
-		return (getMotorVelocityRPM(motor));
+	private int measuredRPM() {
+		return (int) (getMotorVelocityRPM(left, TICKS_PER_REV) + getMotorVelocityRPM(right, TICKS_PER_REV)) / 2;
 	}
 
 
-	// controller-derived values (filtered RPM, error) are only meaningful while it's being updated
 	private boolean controllerRunning() {
 		return flywheelState == State.SPINNING;
 	}
@@ -178,7 +153,12 @@ public class FlywheelShooter implements Subsystem {
 	public boolean isReadyToShoot() {
 		return flywheelState == State.SPINNING
 				&& currentShotSolution.isValid()
-				&& controller.getState() == FlywheelController.State.READY;
+				&& controller.isAtTarget();
+	}
+
+
+	public boolean isSpinning() {
+		return flywheelState == State.SPINNING;
 	}
 
 
@@ -189,6 +169,7 @@ public class FlywheelShooter implements Subsystem {
 				"Flywheel State:" + flywheelState,
 				"Calculator Mode:" + shotCalculatorMode,
 				"Manual RPM:" + String.format(Locale.US, "%.2f", manualCalculator.getRPM()),
+				"Current RPM:" + String.format(Locale.US, "%.2f", currentRPM),
 				"Ready To Shoot:" + isReadyToShoot(),
 				"Power:" + String.format(Locale.US, "%.2f", commandedPower)
 		);
@@ -199,24 +180,26 @@ public class FlywheelShooter implements Subsystem {
 	public List<String> getDetailedTelemetry() {
 		return List.of(
 				"Flywheel State:" + flywheelState,
-				"Controller State:" + controller.getState(),
+				"At Target:" + controller.isAtTarget(),
 				"Calculator Mode:" + shotCalculatorMode,
 				"Manual RPM:" + String.format(Locale.US, "%.2f", manualCalculator.getRPM()),
 				"Commanded Power:" + String.format(Locale.US, "%.2f", commandedPower),
-				"Current RPM:" + String.format(Locale.US, "%.2f", measuredRPM()),
-				"Filtered RPM:" + String.format(Locale.US, "%.2f", controllerRunning() ? controller.getFilteredRPM() : Double.NaN),
+				"Current RPM:" + String.format(Locale.US, "%.2f", currentRPM),
 				"Target RPM:" + String.format(Locale.US, "%.2f", targetRPM),
 				"Error:" + String.format(Locale.US, "%.2f", controllerRunning() ? controller.getError() : Double.NaN),
 				"Shot Valid:" + currentShotSolution.isValid(),
-				"Shot Distance:" + (robotPose != null && goalPose != null ? String.format(Locale.US, "%.2f", polarTo(robotPose, goalPose)[0]) : "N/A"),
-				"Ready To Shoot:" + isReadyToShoot(),
-				"LED Color:" + commandedLedColor
+				"Shot Distance:" + (robotPose != null && goalPose != null ? String.format(
+						Locale.US,
+						"%.2f",
+						polarTo(robotPose, goalPose)[0]
+				) : "N/A"),
+				"Ready To Shoot:" + isReadyToShoot()
 		);
 	}
 
 
 	// getters and setters
-	public void adjustManualRPM(double delta) {
+	public void adjustManualRPM(int delta) {
 		manualCalculator.adjustRPM(delta);
 	}
 

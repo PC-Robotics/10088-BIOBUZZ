@@ -19,6 +19,8 @@ import com.pedropathing.math.Pose;
  * then we find targetRPM
  * targetRPM = 60 * surfaceSpeed / (2pi * flywheelRadius)
  */
+
+@Deprecated
 public class ShotCalculatorProportional implements ShotCalculator {
 	private static final double GRAVITY = 315.30567; // g (9.8m/s^2) converted to in/s^2
 

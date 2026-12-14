@@ -93,6 +93,19 @@ public final class Utility {
 
 
 	/**
+	 * Retrieves the velocity of a DcMotorEx motor as rpm from raw encoder ticks, so it
+	 * doesn't depend on the motor type chosen in the robot controller hardware config.
+	 *
+	 * @param motor       a DcMotorEx instance
+	 * @param ticksPerRev encoder ticks per revolution of the shaft being measured
+	 * @return the velocity of the motor in RPM
+	 */
+	public static double getMotorVelocityRPM(DcMotorEx motor, double ticksPerRev) {
+		return (Math.abs(motor.getVelocity()) / ticksPerRev) * 60.0;
+	}
+
+
+	/**
 	 * Performs linear interpolation. Moving from a to b by amount t.
 	 *
 	 * @param a the starting value

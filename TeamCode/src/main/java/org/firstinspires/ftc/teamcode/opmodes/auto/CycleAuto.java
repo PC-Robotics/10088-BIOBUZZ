@@ -4,7 +4,6 @@ import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -89,47 +88,30 @@ public class CycleAuto extends OpMode {
 	}
 
 
-	// TODO - make this a robot command
-	private Command shootFor(double timeMs) {
-		return race(robot.flywheel.spin(), robot.shoot(), waitMs(timeMs));
-	}
-
-
 	private Command autoRoutine() {
 		return sequential(
 				waitMs(initMenu.getDelaySeconds() * 1000),
-				shootFor(5000),
+				robot.shootFor(5000),
 				follow(robot.follower, gardenApproach()),
-				// intake until gardenIntake finishes
-				deadline(
-						sequential(
-								race(
-										follow(robot.follower, gardenIntake()),
-										waitMs(3000)
-								),
-								// i think this is the problem
-								instant(() -> robot.follower.hold(robot.follower.pose()))
-						), robot.intake.manual(() -> 1.0)
-				),
-
+				robot.intake.intake(),
 				race(
-						robot.intake.manual(() -> 1.0),
-						waitMs(2000)
+						follow(robot.follower, gardenIntake()),
+						waitMs(3000)
 				),
-
-				race(
-						robot.transfer.manual(() -> 1.0),
-						waitMs(250)
-				),
-				// ugly
-				deadline(
-						follow(robot.follower, backLineup()),
-						robot.intake.manual(() -> 1.0)
-				),
-
-				shootFor(8000),
+				// i think this is the problem
+				instant(() -> robot.follower.hold(robot.follower.pose())),
+				waitMs(2000), // keep intaking while stopped
+				robot.intake.stop(),
+				// transfer pulse
+				robot.transfer.transfer(),
+				waitMs(250),
+				robot.transfer.stop(),
+				robot.intake.intake(),
+				follow(robot.follower, backLineup()),
+				robot.intake.stop(),
+				robot.shootFor(8000),
 				follow(robot.follower, park()),
-				robot.stopAll()
+				robot.stopRobot()
 		);
 	}
 

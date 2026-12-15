@@ -25,6 +25,7 @@ import java.util.Locale;
 
 // modular and generalized intake subsystem with jam detection and clearing, and item detection
 @Configurable
+@Deprecated
 public class Intake implements Subsystem {
 	public enum State {
 		STOPPED,

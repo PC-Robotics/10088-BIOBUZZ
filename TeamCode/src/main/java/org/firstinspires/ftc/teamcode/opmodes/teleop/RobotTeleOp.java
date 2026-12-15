@@ -7,11 +7,15 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.InitMenu;
 import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.subsystems.intake.EvenSimplerIntake;
+import org.firstinspires.ftc.teamcode.subsystems.transfer.EvenSimplerTransfer;
 
 @TeleOp(name = "Robot TeleOp")
 public class RobotTeleOp extends OpMode {
 	private Robot robot;
 	private InitMenu initMenu;
+	private int lastIntakeInput = 0;
+	private int lastTransferInput = 0;
 
 
 	@Override
@@ -31,26 +35,6 @@ public class RobotTeleOp extends OpMode {
 	@Override
 	public void start() {
 		robot.setAlliance(initMenu.getAlliance());
-
-		robot.intake.manual(() -> {
-			if (gamepad2.right_trigger > 0.1) {
-				return robot.flywheel.isSpinning()
-						? Math.min(gamepad2.right_trigger, Robot.SHOOT_INTAKE_POWER)
-						: gamepad2.right_trigger;
-			} else if (gamepad2.right_bumper) {
-				return -0.5;
-			}
-			return 0.0;
-		}).schedule();
-
-		robot.transfer.manual(() -> {
-			if (gamepad2.left_trigger > 0.1) {
-				return robot.flywheel.isSpinning() ? Robot.SHOOT_TRANSFER_POWER : 0.95;
-			} else if (gamepad2.left_bumper) {
-				return -0.5;
-			}
-			return 0.0;
-		}).schedule();
 	}
 
 
@@ -71,6 +55,32 @@ public class RobotTeleOp extends OpMode {
 		// shooter
 		if (gamepad1.leftBumperWasPressed()) {
 			robot.flywheel.toggleSpin().schedule();
+		}
+
+		// lowk some bs i should prob put this into the intake/transfer subsystems but i dont feel like it rn
+		int intakeInput = gamepad2.right_trigger > 0.1 ? 1 : gamepad2.right_bumper ? -1 : 0;
+		if (intakeInput != lastIntakeInput) {
+			if (intakeInput == 1) {
+				robot.intake.intake(robot.flywheel.isSpinning() ? Robot.SHOOT_INTAKE_POWER : EvenSimplerIntake.intakingPower).schedule();
+			} else if (intakeInput == -1) {
+				robot.intake.outtake().schedule();
+			} else {
+				robot.intake.stop().schedule();
+			}
+			lastIntakeInput = intakeInput;
+		}
+
+		int transferInput = gamepad2.left_trigger > 0.1 ? 1 : gamepad2.left_bumper ? -1 : 0;
+		if (transferInput != lastTransferInput) {
+			if (transferInput == 1) {
+				robot.transfer.transfer(robot.flywheel.isSpinning() ? Robot.SHOOT_TRANSFER_POWER : EvenSimplerTransfer.transferPower)
+						.schedule();
+			} else if (transferInput == -1) {
+				robot.transfer.reverse().schedule();
+			} else {
+				robot.transfer.stop().schedule();
+			}
+			lastTransferInput = transferInput;
 		}
 
 		// rpm step

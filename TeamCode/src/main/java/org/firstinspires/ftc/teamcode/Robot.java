@@ -1,7 +1,11 @@
 package org.firstinspires.ftc.teamcode;
 
-import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.loop;
 import static com.pedropathing.ivy.groups.Groups.parallel;
+import static com.pedropathing.ivy.groups.Groups.race;
+import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
@@ -15,16 +19,14 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Subsystem;
-import org.firstinspires.ftc.teamcode.subsystems.TwoStateServo;
 import org.firstinspires.ftc.teamcode.subsystems.flywheel.FlywheelShooter;
 import org.firstinspires.ftc.teamcode.subsystems.flywheel.ShotCalculatorMode;
-import org.firstinspires.ftc.teamcode.subsystems.intake.SimpleIntake;
-import org.firstinspires.ftc.teamcode.subsystems.transfer.SimpleTransfer;
+import org.firstinspires.ftc.teamcode.subsystems.intake.EvenSimplerIntake;
+import org.firstinspires.ftc.teamcode.subsystems.transfer.EvenSimplerTransfer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,8 +39,8 @@ public class Robot {
 	public TelemetryManager telemetry;
 
 	public Drivetrain drivetrain;
-	public SimpleIntake intake;
-	public SimpleTransfer transfer;
+	public EvenSimplerIntake intake;
+	public EvenSimplerTransfer transfer;
 	public FlywheelShooter flywheel;
 	private Subsystem[] subsystems;
 
@@ -67,7 +69,6 @@ public class Robot {
 	public static Pose scorePose; // legacy from decode
 
 
-
 	public static double SHOOT_INTAKE_POWER = 0.75;
 	public static double SHOOT_TRANSFER_POWER = 0.75;
 
@@ -92,10 +93,10 @@ public class Robot {
 		follower = Constants.create(myOpMode.hardwareMap).withLogger(log -> this.followerLog = log);
 
 		drivetrain = new Drivetrain(myOpMode, follower, !isRobotCentric);
-		intake = new SimpleIntake(myOpMode);
-		transfer = new SimpleTransfer(myOpMode);
+		intake = new EvenSimplerIntake(myOpMode);
+		transfer = new EvenSimplerTransfer(myOpMode);
 		flywheel = new FlywheelShooter(myOpMode, ShotCalculatorMode.MANUAL);
-		subsystems = new Subsystem[] {
+		subsystems = new Subsystem[]{
 				drivetrain,
 				intake,
 				transfer,
@@ -187,31 +188,36 @@ public class Robot {
 	public void stop() {
 		endPose = follower.pose();
 		follower.stop();
-
 		Scheduler.reset();
-		for (Subsystem s : subsystems) {
-			Scheduler.schedule(s.stop());
-		}
+		stopRobot().schedule();
 		Scheduler.execute();
 	}
 
 
-	public Command shoot() {
-		return parallel(
-				intake.manual(() -> flywheel.isReadyToShoot() ? SHOOT_INTAKE_POWER : 0.0),
-				transfer.manual(() -> flywheel.isReadyToShoot() ? SHOOT_TRANSFER_POWER : 0.0)
+	public Command shootFor(int timeMs) {
+		return sequential(
+				race( // do all this before timer runs out
+						flywheel.spin(),
+						loop(sequential( // loop this set of commands:
+								waitUntil(() -> flywheel.isReadyToShoot()), // first wait until ready to shoot
+								parallel(intake.intake(SHOOT_INTAKE_POWER), transfer.transfer(SHOOT_TRANSFER_POWER)), // then intake
+								waitUntil(() -> !flywheel.isReadyToShoot()), // if we ever drop back down below shooting range
+								parallel(intake.stop(), transfer.stop()) // stop intake and transfer and spin up again
+						)),
+						waitMs(timeMs) // everything stops at this timer
+				),
+				parallel(intake.stop(), transfer.stop()) // then stop everything
 		);
 	}
 
 
-	public Command stopAll() {
-		return parallel(
-				instant(follower::stop),
-				drivetrain.stop(),
-				intake.stop(),
-				transfer.stop(),
-				flywheel.stop()
-		);
+	// we have to create an array of commands and then turn them into a big parallel command
+	public Command stopRobot() {
+		Command[] stops = new Command[subsystems.length];
+		for (int i = 0; i < subsystems.length; i++) {
+			stops[i] = subsystems[i].stop();
+		}
+		return parallel(stops);
 	}
 
 

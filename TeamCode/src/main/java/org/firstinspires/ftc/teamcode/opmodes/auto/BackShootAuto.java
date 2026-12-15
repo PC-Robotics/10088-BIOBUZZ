@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.opmodes.auto;
 
 import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
@@ -23,7 +22,7 @@ import org.firstinspires.ftc.teamcode.Robot;
 @Configurable
 @Autonomous(name = "Back Shoot", preselectTeleOp = "Robot TeleOp")
 public class BackShootAuto extends OpMode {
-	public static double shootTimeMs = 5000;
+	public static int shootTimeMs = 5000;
 	public static int shootStartDelayS = 10;
 
 
@@ -66,12 +65,8 @@ public class BackShootAuto extends OpMode {
 	private Command autoRoutine() {
 		return sequential(
 				waitMs(shootStartDelayS * 1000),
-				race( // spin flywheel, shoot, and wait for 5 seconds (whichever comes first)
-						robot.flywheel.spin(),
-						robot.shoot(),
-						waitMs(shootTimeMs)
-				),
-				robot.stopAll(),
+				robot.shootFor(shootTimeMs),
+				robot.stopRobot(),
 				follow(robot.follower, park()) // HUSTLEEEE
 		);
 	}

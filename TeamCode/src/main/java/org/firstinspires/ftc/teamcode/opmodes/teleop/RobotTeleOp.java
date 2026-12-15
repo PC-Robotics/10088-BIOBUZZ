@@ -83,6 +83,12 @@ public class RobotTeleOp extends OpMode {
 			lastTransferInput = transferInput;
 		}
 
+		if (gamepad2.dpadUpWasPressed()) {
+			robot.intake.up().schedule();
+		} else if (gamepad2.dpadDownWasPressed()) {
+			robot.intake.down().schedule();
+		}
+
 		// rpm step
 		if (gamepad1.dpadUpWasPressed()) {
 			robot.flywheel.adjustManualRPM(100);

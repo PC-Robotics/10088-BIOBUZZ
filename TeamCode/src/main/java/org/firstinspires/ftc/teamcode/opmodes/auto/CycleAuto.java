@@ -61,7 +61,11 @@ public class CycleAuto extends OpMode {
 	@Override
 	public void start() {
 		robot.setAlliance(initMenu.getAlliance());
-		autoRoutine().schedule();
+		sequential(
+				startRoutine(),
+				waitMs(initMenu.getDelaySeconds() * 1000),
+				autoRoutine()
+		).schedule();
 	}
 
 
@@ -88,10 +92,18 @@ public class CycleAuto extends OpMode {
 	}
 
 
+	private Command startRoutine() {
+		return sequential(
+				robot.intake.up(),
+				robot.flywheel.spin()
+		);
+	}
+
+
 	private Command autoRoutine() {
 		return sequential(
-				waitMs(initMenu.getDelaySeconds() * 1000),
 				robot.shootFor(5000),
+				robot.intake.down(),
 				follow(robot.follower, gardenApproach()),
 				robot.intake.intake(),
 				race(
@@ -110,7 +122,9 @@ public class CycleAuto extends OpMode {
 				follow(robot.follower, backLineup()),
 				robot.intake.stop(),
 				robot.shootFor(8000),
+				robot.intake.up(),
 				follow(robot.follower, park()),
+				waitMs(1000),
 				robot.stopRobot()
 		);
 	}

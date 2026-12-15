@@ -23,7 +23,6 @@ import org.firstinspires.ftc.teamcode.Robot;
 @Autonomous(name = "Back Shoot", preselectTeleOp = "Robot TeleOp")
 public class BackShootAuto extends OpMode {
 	public static int shootTimeMs = 5000;
-	public static int shootStartDelayS = 10;
 
 
 	// poses
@@ -58,13 +57,23 @@ public class BackShootAuto extends OpMode {
 	@Override
 	public void start() {
 		robot.setAlliance(initMenu.getAlliance());
-		autoRoutine().schedule();
+		sequential(
+				startRoutine(),
+				waitMs(initMenu.getDelaySeconds() * 1000),
+				autoRoutine()
+		).schedule();
+	}
+
+
+	private Command startRoutine() {
+		return sequential(
+				robot.intake.up()
+		);
 	}
 
 
 	private Command autoRoutine() {
 		return sequential(
-				waitMs(shootStartDelayS * 1000),
 				robot.shootFor(shootTimeMs),
 				robot.stopRobot(),
 				follow(robot.follower, park()) // HUSTLEEEE

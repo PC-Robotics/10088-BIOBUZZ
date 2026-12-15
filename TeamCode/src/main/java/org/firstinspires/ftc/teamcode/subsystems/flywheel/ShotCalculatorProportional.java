@@ -49,7 +49,7 @@ public class ShotCalculatorProportional implements ShotCalculator {
 	@Override
 	public ShotSolution run() {
 		if (robotPose == null || goalPose == null) {
-			return new ShotSolution(0.0, 0.0);
+			return new ShotSolution(0, 0.0);
 		}
 
 		double[] polar = polarTo(robotPose, goalPose);
@@ -57,7 +57,7 @@ public class ShotCalculatorProportional implements ShotCalculator {
 		double heading = polar[1];
 
 		if (distance < minDistance || distance > maxDistance) {
-			return new ShotSolution(0.0, heading);
+			return new ShotSolution(0, heading);
 		}
 
 		// save calculations
@@ -68,12 +68,12 @@ public class ShotCalculatorProportional implements ShotCalculator {
 		// denominator for exit velocity formula
 		double denominator = 2.0 * cos * cos * (distance * Math.tan(theta) - deltaHeight);
 		if (denominator <= 0.0) { // if denominator <= 0 projectile can not reach goal
-			return new ShotSolution(0.0, heading);
+			return new ShotSolution(0, heading);
 		}
 
 		double exitVelocity = Math.sqrt((GRAVITY * distance * distance) / denominator); // in/s
 		double surfaceSpeed = exitVelocity / efficiency; // in/s
-		double targetRPM = (60.0 * surfaceSpeed) / (2.0 * Math.PI * flywheelRadius);
+		int targetRPM = (int) Math.round((60.0 * surfaceSpeed) / (2.0 * Math.PI * flywheelRadius));
 
 		return new ShotSolution(targetRPM, heading);
 	}

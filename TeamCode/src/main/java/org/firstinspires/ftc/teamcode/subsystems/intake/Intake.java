@@ -47,7 +47,7 @@ public class Intake implements Subsystem {
 
 	// jamming
 	public static double jamCurrentThreshold = 5.0; // amps
-	public static double jamVelocityThreshold = 50.0; // rpm
+	public static int jamVelocityThreshold = 50; // rpm
 	public static double jamTimeThreshold = 250.0; // ms
 	public static double jamMinPower = 0.4; // in [0, 1]
 	public static double jamSpinUpDelay = 500.0; // ms
@@ -237,7 +237,7 @@ public class Intake implements Subsystem {
 				"Intake State:" + intakeState,
 				"Motor Power:" + String.format(Locale.US, "%.2f", motor.getPower()),
 				"Motor Current (A):" + String.format(Locale.US, "%.2f", motor.getCurrent(CurrentUnit.AMPS)),
-				"Motor Velocity (RPM):" + String.format(Locale.US, "%.2f", getMotorVelocityRPM(motor)),
+				"Motor Velocity (RPM):" + getMotorVelocityRPM(motor),
 				"Auto Jam Clearing Enabled:" + autoJamClearingEnabled,
 				"Clearing:" + clearing,
 				"Has Item:" + hasItem,
@@ -253,7 +253,7 @@ public class Intake implements Subsystem {
 				"Jammed:" + jammed,
 				"Jam Timer (ms):" + String.format(Locale.US, "%.1f", jamTimer.milliseconds()),
 				"Jam Current Threshold:" + String.format(Locale.US, "%.2f", jamCurrentThreshold),
-				"Jam Velocity Threshold (RPM):" + String.format(Locale.US, "%.2f", jamVelocityThreshold),
+				"Jam Velocity Threshold (RPM):" + jamVelocityThreshold,
 				"Jam Time Threshold (ms):" + String.format(Locale.US, "%.1f", jamTimeThreshold),
 				"Jam Spin-Up Delay (ms):" + String.format(Locale.US, "%.1f", jamSpinUpDelay),
 				"Intake Run Timer (ms):" + String.format(Locale.US, "%.1f", intakeRunTimer.milliseconds())

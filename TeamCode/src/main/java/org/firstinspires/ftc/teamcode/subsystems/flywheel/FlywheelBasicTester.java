@@ -59,7 +59,7 @@ public class FlywheelBasicTester extends OpMode {
 			mode = Mode.POWER;
 		}
 
-		double measuredRPM = (getMotorVelocityRPM(left, FlywheelShooter.TICKS_PER_REV) + getMotorVelocityRPM(right, FlywheelShooter.TICKS_PER_REV)) / 2;
+		int measuredRPM =(getMotorVelocityRPM(left, FlywheelShooter.TICKS_PER_REV) + getMotorVelocityRPM(right, FlywheelShooter.TICKS_PER_REV)) / 2;
 		if (mode == Mode.POWER) {
 			left.setPower(power);
 			right.setPower(power);

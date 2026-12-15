@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public class ShotCalculatorLookup implements ShotCalculator {
-	private final TreeMap<Double, Double> distanceToRPM = new TreeMap<>();
+	private final TreeMap<Double, Integer> distanceToRPM = new TreeMap<>();
 
 	private final double minDistance = 0;
 	private final double maxDistance = 100;
@@ -60,7 +60,7 @@ public class ShotCalculatorLookup implements ShotCalculator {
 	@Override
 	public ShotSolution run() {
 		if (robotPose == null || goalPose == null || distanceToRPM.isEmpty()) {
-			return new ShotSolution(0.0, 0.0);
+			return new ShotSolution(0, 0.0);
 		}
 
 		double[] polar = polarTo(robotPose, goalPose);
@@ -68,18 +68,18 @@ public class ShotCalculatorLookup implements ShotCalculator {
 		double heading = polar[1];
 
 		if (distance < minDistance || distance > maxDistance) {
-			return new ShotSolution(0.0, heading);
+			return new ShotSolution(0, heading);
 		}
 
-		double rpm = lookupRPM(distance);
+		int rpm = lookupRPM(distance);
 
 		return new ShotSolution(rpm, heading);
 	}
 
 
-	private double lookupRPM(double distance) {
-		Map.Entry<Double, Double> lower = distanceToRPM.floorEntry(distance);
-		Map.Entry<Double, Double> upper = distanceToRPM.ceilingEntry(distance);
+	private int lookupRPM(double distance) {
+		Map.Entry<Double, Integer> lower = distanceToRPM.floorEntry(distance);
+		Map.Entry<Double, Integer> upper = distanceToRPM.ceilingEntry(distance);
 
 		if (lower == null) {
 			return distanceToRPM.firstEntry().getValue();
@@ -92,12 +92,12 @@ public class ShotCalculatorLookup implements ShotCalculator {
 		}
 
 		double t = (distance - lower.getKey()) / (upper.getKey() - lower.getKey());
-		return lerp(lower.getValue(), upper.getValue(), t);
+		return (int) Math.round(lerp(lower.getValue(), upper.getValue(), t));
 	}
 
 
 	// testing
-	public void addShotPoint(double distance, double rpm) {
+	public void addShotPoint(double distance, int rpm) {
 		distanceToRPM.put(distance, rpm);
 	}
 
@@ -126,7 +126,7 @@ public class ShotCalculatorLookup implements ShotCalculator {
 					continue; // if blank row, skip
 				}
 				try {
-					addShotPoint(Double.parseDouble(k), Double.parseDouble(v));
+					addShotPoint(Double.parseDouble(k), Integer.parseInt(v));
 					linesLoaded++;
 				} catch (NumberFormatException e) {
 					// if messed up row, skip

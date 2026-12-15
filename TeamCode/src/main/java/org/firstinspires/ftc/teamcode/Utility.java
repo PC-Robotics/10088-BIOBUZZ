@@ -82,13 +82,8 @@ public final class Utility {
 	 * @param motor a DcMotorEx instance
 	 * @return the velocity of the motor in RPM
 	 */
-	public static double getMotorVelocityRPM(DcMotorEx motor) {
-		return (Math.abs(motor.getVelocity(AngleUnit.RADIANS)) / (2.0 * Math.PI)) * 60.0;
-	}
-
-	// yeah bro idk the first one doesnt work
-	public static double getMotorVelocityRPM(DcMotorEx motor, double ticksPerRev) {
-		return (Math.abs(motor.getVelocity()) / ticksPerRev) * 60.0;
+	public static int getMotorVelocityRPM(DcMotorEx motor) {
+		return (int) Math.round((Math.abs(motor.getVelocity(AngleUnit.RADIANS)) / (2.0 * Math.PI)) * 60.0);
 	}
 
 
@@ -100,8 +95,8 @@ public final class Utility {
 	 * @param ticksPerRev encoder ticks per revolution of the shaft being measured
 	 * @return the velocity of the motor in RPM
 	 */
-	public static double getMotorVelocityRPM(DcMotorEx motor, double ticksPerRev) {
-		return (Math.abs(motor.getVelocity()) / ticksPerRev) * 60.0;
+	public static int getMotorVelocityRPM(DcMotorEx motor, double ticksPerRev) {
+		return (int) Math.round((Math.abs(motor.getVelocity()) / ticksPerRev) * 60.0);
 	}
 
 

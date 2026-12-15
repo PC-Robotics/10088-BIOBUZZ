@@ -126,7 +126,7 @@ public class FlywheelShooter implements Subsystem {
 
 
 	private int measuredRPM() {
-		return (int) (getMotorVelocityRPM(left, TICKS_PER_REV) + getMotorVelocityRPM(right, TICKS_PER_REV)) / 2;
+		return (getMotorVelocityRPM(left, TICKS_PER_REV) + getMotorVelocityRPM(right, TICKS_PER_REV)) / 2;
 	}
 
 
@@ -168,8 +168,8 @@ public class FlywheelShooter implements Subsystem {
 		return List.of(
 				"Flywheel State:" + flywheelState,
 				"Calculator Mode:" + shotCalculatorMode,
-				"Manual RPM:" + String.format(Locale.US, "%.2f", manualCalculator.getRPM()),
-				"Current RPM:" + String.format(Locale.US, "%.2f", currentRPM),
+				"Manual RPM:" + manualCalculator.getRPM(),
+				"Current RPM:" + currentRPM,
 				"Ready To Shoot:" + isReadyToShoot(),
 				"Power:" + String.format(Locale.US, "%.2f", commandedPower)
 		);
@@ -182,11 +182,11 @@ public class FlywheelShooter implements Subsystem {
 				"Flywheel State:" + flywheelState,
 				"At Target:" + controller.isAtTarget(),
 				"Calculator Mode:" + shotCalculatorMode,
-				"Manual RPM:" + String.format(Locale.US, "%.2f", manualCalculator.getRPM()),
+				"Manual RPM:" + manualCalculator.getRPM(),
 				"Commanded Power:" + String.format(Locale.US, "%.2f", commandedPower),
-				"Current RPM:" + String.format(Locale.US, "%.2f", currentRPM),
-				"Target RPM:" + String.format(Locale.US, "%.2f", targetRPM),
-				"Error:" + String.format(Locale.US, "%.2f", controllerRunning() ? controller.getError() : Double.NaN),
+				"Current RPM:" + currentRPM,
+				"Target RPM:" + targetRPM,
+				"Error:" + (controllerRunning() ? String.valueOf(controller.getError()) : "N/A"),
 				"Shot Valid:" + currentShotSolution.isValid(),
 				"Shot Distance:" + (robotPose != null && goalPose != null ? String.format(
 						Locale.US,

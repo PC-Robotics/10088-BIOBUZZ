@@ -13,14 +13,14 @@ public class FlywheelController {
 	public static double kP = 0.005;
 	public static double kF = 0.000205;
 
-	private double target = 0.0;
-	private double error = 0.0;
+	private int target = 0;
+	private int error = 0;
 
 
-	public double update(double measuredRPM) {
+	public double update(int measuredRPM) {
 		error = target - measuredRPM;
 
-		if (target <= 0.0) {
+		if (target <= 0) {
 			return 0.0;
 		}
 		if (error > BANG_BANG_THRESHOLD) {
@@ -32,21 +32,21 @@ public class FlywheelController {
 
 
 	public void setTarget(int targetRPM) {
-		target = Math.max(0.0, targetRPM);
+		target = Math.max(0, targetRPM);
 	}
 
 
 	public void reset() {
-		error = 0.0;
+		error = 0;
 	}
 
 
 	public boolean isAtTarget() {
-		return target > 0.0 && Math.abs(error) <= target * READY_TOLERANCE;
+		return target > 0 && Math.abs(error) <= target * READY_TOLERANCE;
 	}
 
 
-	public double getError() {
+	public int getError() {
 		return error;
 	}
 }

@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
+import org.firstinspires.ftc.teamcode.Poses;
 import org.firstinspires.ftc.teamcode.subsystems.Subsystem;
 
 import java.util.EnumMap;
@@ -46,7 +47,6 @@ public class FlywheelShooter implements Subsystem {
 	private int currentRPM = 0;
 
 	private Pose robotPose;
-	private Pose goalPose;
 	private ShotSolution currentShotSolution = new ShotSolution(0, 0.0);
 
 	private final EnumMap<ShotCalculatorMode, ShotCalculator> calculators = new EnumMap<>(ShotCalculatorMode.class);
@@ -141,9 +141,7 @@ public class FlywheelShooter implements Subsystem {
 		if (robotPose != null) {
 			active.updateRobotPose(robotPose);
 		}
-		if (goalPose != null) {
-			active.updateGoalPose(goalPose);
-		}
+		active.updateGoalPose(Poses.HIVE);
 
 		currentShotSolution = active.run();
 		targetRPM = currentShotSolution.getTargetRPM();
@@ -188,10 +186,10 @@ public class FlywheelShooter implements Subsystem {
 				"Target RPM:" + targetRPM,
 				"Error:" + (controllerRunning() ? String.valueOf(controller.getError()) : "N/A"),
 				"Shot Valid:" + currentShotSolution.isValid(),
-				"Shot Distance:" + (robotPose != null && goalPose != null ? String.format(
+				"Shot Distance:" + (robotPose != null ? String.format(
 						Locale.US,
 						"%.2f",
-						polarTo(robotPose, goalPose)[0]
+						polarTo(robotPose, Poses.HIVE)[0]
 				) : "N/A"),
 				"Ready To Shoot:" + isReadyToShoot()
 		);
@@ -211,10 +209,5 @@ public class FlywheelShooter implements Subsystem {
 
 	public void updateRobotPose(Pose robotPose) {
 		this.robotPose = robotPose;
-	}
-
-
-	public void updateGoalPose(Pose goalPose) {
-		this.goalPose = goalPose;
 	}
 }

@@ -10,7 +10,6 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
-import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerLog;
 import com.pedropathing.ivy.Command;
@@ -22,6 +21,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
+import org.firstinspires.ftc.teamcode.subsystems.Light;
 import org.firstinspires.ftc.teamcode.subsystems.Subsystem;
 import org.firstinspires.ftc.teamcode.subsystems.flywheel.FlywheelShooter;
 import org.firstinspires.ftc.teamcode.subsystems.flywheel.ShotCalculatorMode;
@@ -42,6 +42,7 @@ public class Robot {
 	public EvenSimplerIntake intake;
 	public EvenSimplerTransfer transfer;
 	public FlywheelShooter flywheel;
+	public Light light;
 	private Subsystem[] subsystems;
 
 	public boolean isRobotCentric = false;
@@ -63,23 +64,9 @@ public class Robot {
 	public Pose currentPose;
 	public static Pose endPose;
 
-	private static PoseFactory poses = PoseFactory.radians();
-
-	// static variables are saved between auto and teleop so this variable helps us do that
-	public static Pose scorePose; // legacy from decode
-
 
 	public static double SHOOT_INTAKE_POWER = 0.75;
 	public static double SHOOT_TRANSFER_POWER = 0.75;
-
-
-	static { // run once at init
-		buildPoses();
-	}
-
-	private static void buildPoses() {
-		scorePose = poses.of(56, 18, Math.toRadians(315));
-	}
 
 
 	private FollowerLog followerLog;
@@ -96,11 +83,13 @@ public class Robot {
 		intake = new EvenSimplerIntake(myOpMode);
 		transfer = new EvenSimplerTransfer(myOpMode);
 		flywheel = new FlywheelShooter(myOpMode, ShotCalculatorMode.MANUAL);
+		light = new Light(myOpMode);
 		subsystems = new Subsystem[]{
 				drivetrain,
 				intake,
 				transfer,
 				flywheel,
+				light,
 		};
 
 
@@ -147,7 +136,8 @@ public class Robot {
 		Poses.updateForRobotPose(currentPose);
 
 		flywheel.updateRobotPose(currentPose);
-		flywheel.updateGoalPose(scorePose);
+		light.updateRobotPose(currentPose);
+		light.updateReadyToShoot(flywheel.isReadyToShoot());
 
 		Scheduler.execute();
 

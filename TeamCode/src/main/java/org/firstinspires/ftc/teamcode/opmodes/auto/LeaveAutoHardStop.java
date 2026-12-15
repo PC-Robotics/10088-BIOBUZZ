@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-// TODO - doesnt work if we stop early
 @Autonomous(name = "Leave (Hard Stop)", group = "Simple", preselectTeleOp = "Basic TeleOp")
 public class LeaveAutoHardStop extends LinearOpMode {
 	private DcMotorEx frontLeft, backLeft, frontRight, backRight;
@@ -20,23 +19,20 @@ public class LeaveAutoHardStop extends LinearOpMode {
 		frontRight = motorInit(hardwareMap, "frontRight", DcMotorSimple.Direction.FORWARD);
 		backRight = motorInit(hardwareMap, "backRight", DcMotorSimple.Direction.FORWARD);
 
-		frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-		backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-		frontRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-		backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-
-		waitForStart();
-
-		setMotorPowers(power, power, power, power);
-		sleep(300);
-
 		frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 		backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 		frontRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 		backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-		setMotorPowers(0, 0, 0, 0);
 
-		sleep(30 * 1000);
+		waitForStart();
+
+		setMotorPowers(power, power, power, power);
+
+		while (opModeIsActive()) {
+			if (isStopRequested()) {
+				setMotorPowers(0, 0, 0, 0);
+			}
+		}
 	}
 
 

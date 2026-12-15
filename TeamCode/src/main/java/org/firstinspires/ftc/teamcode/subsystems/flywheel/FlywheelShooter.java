@@ -59,7 +59,7 @@ public class FlywheelShooter implements Subsystem {
 		calculators.put(ShotCalculatorMode.MANUAL, manualCalculator);
 		calculators.put(ShotCalculatorMode.LOOKUP, new ShotCalculatorLookup());
 		calculators.put(ShotCalculatorMode.PROPORTIONAL, new ShotCalculatorProportional());
-		calculators.values().forEach(ShotCalculator::init);
+		calculators.values().forEach(calculator -> calculator.init());
 
 		left = opMode.hardwareMap.get(DcMotorEx.class, "flywheelLeft");
 		left.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
@@ -98,7 +98,7 @@ public class FlywheelShooter implements Subsystem {
 
 	@Override
 	public Command stop() {
-		return instant(this::stopAction).requiring(left, right);
+		return instant(() -> stopAction()).requiring(left, right);
 	}
 
 
